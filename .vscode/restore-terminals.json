@@ -1,0 +1,16 @@
+{
+  "runOnStartup": true,
+  "keepExistingTerminalsOpen": true,
+  "terminals": [
+    {
+      "cwd": "${workspaceFolder}",
+      "splitTerminals": [
+        {
+          "name": "JobFinder",
+          "commands": ["docker compose up --build"],
+          "shouldRunCommands": false
+        }
+      ]
+    }
+  ]
+}
