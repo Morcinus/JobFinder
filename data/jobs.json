@@ -16,7 +16,7 @@
       "url": "https://www.jobs.cz/rpd/2000994652/",
       "applicationUrl": "https://www.jobs.cz/asmt/index.jsp?brand=jobs.cz&reportId=flexi_1756999032379&advId=2000994652&ep=http%3A%2F%2Fwww.jobs.cz%2Fnabidky-prace%2F&searchId=",
       "addedAt": "2026-12-16T14:08:16.406Z",
-      "status": "ready",
+      "status": "not-interested",
       "rank": "D",
       "notes": "",
       "seniority": "Senior",
@@ -51,7 +51,8 @@
         "Compensation is for IČO contracting, which differs from employment.",
         "Senior scope requires substantial independence and architectural oversight."
       ],
-      "classifiedAt": "2026-12-16T14:08:23.238Z"
+      "classifiedAt": "2026-12-16T14:08:23.238Z",
+      "swipedAt": "2026-12-16T15:07:05.994Z"
     },
     "2001085599": {
       "id": "2001085599",
