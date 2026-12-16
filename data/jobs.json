@@ -331,7 +331,7 @@
       "url": "https://www.jobs.cz/rpd/2001545627/",
       "applicationUrl": "https://www.jobs.cz/jof/2001545627/?searchId=&reportId=JOF&rps=0&ep=",
       "addedAt": "2026-12-16T14:07:29.789Z",
-      "status": "ready",
+      "status": "to-apply",
       "rank": "B",
       "notes": "",
       "seniority": "Senior",
@@ -365,7 +365,8 @@
         "Očekává se znalost Dockeru a Kubernetes a každodenní používání AI.",
         "Součástí výběru je praktický písemný úkol na několik hodin."
       ],
-      "classifiedAt": "2026-12-16T14:07:37.839Z"
+      "classifiedAt": "2026-12-16T14:07:37.839Z",
+      "swipedAt": "2026-12-16T14:20:02.849Z"
     },
     "2001549447": {
       "id": "2001549447",
