@@ -570,7 +570,7 @@
       "url": "https://www.jobs.cz/rpd/2001568661/",
       "applicationUrl": "https://beta.jobs.cz/odpovedni-formular/aed162f7-737a-412f-baba-4defdc461852/?rps=2233",
       "addedAt": "2026-12-16T14:06:45.250Z",
-      "status": "ready",
+      "status": "to-apply",
       "rank": "C",
       "notes": "",
       "seniority": "Experienced; seniority assessed by full lifecycle capability rather than years",
@@ -603,7 +603,8 @@
         "Broad end-to-end ownership and an AI-first workflow are expected.",
         "Salary is unspecified, so alignment with the 70–80k+ Kč monthly target is unknown."
       ],
-      "classifiedAt": "2026-12-16T14:06:54.074Z"
+      "classifiedAt": "2026-12-16T14:06:54.074Z",
+      "swipedAt": "2026-12-16T14:53:59.634Z"
     },
     "2001576452": {
       "id": "2001576452",
