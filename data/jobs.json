@@ -133,7 +133,7 @@
       "url": "https://www.jobs.cz/rpd/2001459355/",
       "applicationUrl": "https://www.jobs.cz/jof/2001459355/?searchId=&reportId=JOF&rps=0&ep=",
       "addedAt": "2026-12-16T14:06:54.441Z",
-      "status": "ready",
+      "status": "not-interested",
       "rank": "D",
       "notes": "",
       "seniority": "Senior",
@@ -165,7 +165,8 @@
         "Requires C1 English and three on-site days per week during onboarding.",
         "Salary is not specified."
       ],
-      "classifiedAt": "2026-12-16T14:07:01.436Z"
+      "classifiedAt": "2026-12-16T14:07:01.436Z",
+      "swipedAt": "2026-12-16T14:56:46.078Z"
     },
     "2001484003": {
       "id": "2001484003",
