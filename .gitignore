@@ -1,0 +1,8 @@
+/node_modules/
+/.yarn/
+/.private/
+/dist/
+/test-results/
+/playwright-report/
+/.env
+*.tmp

@@ -1,0 +1,8 @@
+.git
+.env
+.private
+.yarn
+node_modules
+dist
+test-results
+playwright-report

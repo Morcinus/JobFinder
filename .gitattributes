@@ -1,0 +1,5 @@
+* text=auto
+data/*.json text eol=lf
+config/*.json text eol=lf
+config/*.md text eol=lf
+yarn.lock text eol=lf

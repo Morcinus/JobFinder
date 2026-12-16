@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "settings": {
+    "searchUrl": "https://www.jobs.cz/prace/praha/?q%5B%5D=Software+Developer&q%5B%5D=Backend+Developer&q%5B%5D=Full+Stack+Developer&q%5B%5D=Softwarov%C3%BD+in%C5%BEen%C3%BDr&q%5B%5D=Software+Engineer&rps=375&locality%5Bradius%5D=0",
+    "classificationModel": null,
+    "dailyApplications": 3,
+    "dailySwipes": 25,
+    "timezone": "Europe/Budapest"
+  },
+  "jobs": {}
+}

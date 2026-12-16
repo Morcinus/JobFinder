@@ -1,0 +1,20 @@
+services:
+  app:
+    build: .
+    init: true
+    environment:
+      JOBFINDER_GIT_NAME: ${JOBFINDER_GIT_NAME:-JobFinder}
+      JOBFINDER_GIT_EMAIL: ${JOBFINDER_GIT_EMAIL:-jobfinder@localhost}
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - .:/repository
+      - codex-auth:/home/node/.jobfinder-codex
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/dashboard').then(r => { if (!r.ok) process.exitCode = 1 }).catch(() => { process.exitCode = 1 })"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    stop_grace_period: 30s
+volumes:
+  codex-auth:
