@@ -28,6 +28,8 @@ Use the original Git checkout as the Compose build directory so the app can writ
 4. In **Job Tinder**, swipe right or select **To apply** to queue an application draft. Swipe left or select **Not interested** to pass. Use the handle at the top of the card to drag.
 5. In **Job Applying**, open the application link, copy the draft or form values into the employer’s website, and submit it yourself. Select **Mark applied** to count it toward your daily goal.
 
+Open **Applications** to see your sent jobs. New submissions are **Waiting for reply**. Move a job to **Active** when you enter the interview process, or **Declined** after a rejection. JobFinder automatically moves unanswered applications to **Declined** 14 days after submission.
+
 Under **Settings → CV versions**, upload English or Czech PDFs for Full-Stack and Backend roles. Set one uploaded version as the **Primary CV** to give Codex its extracted text for ranking and application drafts. Each application recommends a CV by role and language and offers a download when that version has been uploaded. PDFs stay in `.private/cvs/`. Image-only PDFs can be downloaded but need a selectable text layer to provide Codex context.
 
 Alma Career’s user terms restrict automated reading and reuse of its site data. [Alma Career user terms, sections 4.7 and 4.11](https://data.eu.cntmbr.com/almacareer/almacareer/a4030c68-cd9f-449d-bf70-632dd75a1703.pdf)

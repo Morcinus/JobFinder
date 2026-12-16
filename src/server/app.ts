@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import Fastify from "fastify";
 import fastifyStatic from "@fastify/static";
 import { z } from "zod";
-import { budgets, cvUploadLimit, cvVariantSchema, jobEditSchema, profileSchema, settingsSchema, type Budget } from "../shared/domain";
+import { applicationStatusSchema, budgets, cvUploadLimit, cvVariantSchema, jobEditSchema, profileSchema, settingsSchema, type Budget } from "../shared/domain";
 import { CodexUnavailable } from "./codex";
 import { cleanSearchUrl } from "./jobs-cz";
 import { JobConflict } from "./store";
@@ -37,7 +37,10 @@ export async function makeApp(workflow: Workflow, webRoot = resolve("dist/web"))
   });
 
   const id = (request: { params: unknown }) => z.object({ id: z.string().regex(/^\d+$/) }).parse(request.params).id;
-  app.get("/api/dashboard", () => workflow.dashboard());
+  app.get("/api/dashboard", async () => {
+    await workflow.reconcileApplicationStatuses();
+    return workflow.dashboard();
+  });
   const cvSlot = z.object({ variant: cvVariantSchema });
   app.put("/api/cvs/:variant", { bodyLimit: cvUploadLimit }, async (request) => {
     const { variant } = cvSlot.parse(request.params);
@@ -108,6 +111,11 @@ export async function makeApp(workflow: Workflow, webRoot = resolve("dist/web"))
     await workflow.markApplied(id(request));
     return workflow.dashboard();
   });
+  app.put("/api/jobs/:id/application-status", async (request) => {
+    const { status } = z.object({ status: applicationStatusSchema }).parse(request.body);
+    await workflow.setApplicationStatus(id(request), status);
+    return workflow.dashboard();
+  });
   app.put("/api/jobs/:id/draft", async (request) => {
     const { coverLetter } = z.object({ coverLetter: z.string().max(35_000) }).parse(request.body);
     await workflow.saveDraft(id(request), coverLetter);
@@ -130,7 +138,19 @@ export async function makeApp(workflow: Workflow, webRoot = resolve("dist/web"))
     await app.register(fastifyStatic, { root: webRoot, wildcard: false, index: false });
     app.get("/", (_, reply) => reply.sendFile("index.html", { maxAge: 0 }));
   }
-  app.addHook("onClose", () => workflow.close());
+  let applicationStatusTimer: ReturnType<typeof setInterval> | undefined;
+  app.addHook("onReady", async () => {
+    await workflow.reconcileApplicationStatuses();
+    applicationStatusTimer = setInterval(() => {
+      void workflow.reconcileApplicationStatuses().catch((error: unknown) => {
+        console.error("Could not update sent application statuses:", error instanceof Error ? error.message : error);
+      });
+    }, 60_000).unref();
+  });
+  app.addHook("onClose", async () => {
+    clearInterval(applicationStatusTimer);
+    await workflow.close();
+  });
   workflow.wakeDrafts();
   return app;
 }

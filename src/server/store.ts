@@ -6,7 +6,10 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { Low } from "lowdb";
 import { JSONFile, TextFile } from "lowdb/node";
-import { cvVariants, profileSchema, scanRunning, type CvVariant, type Draft, type Job, type Profile, type Scan, type Settings } from "../shared/domain";
+import {
+  cvVariants, profileSchema, replyWindowExpired, scanRunning,
+  type ApplicationStatus, type CvVariant, type Draft, type Job, type Profile, type Scan, type Settings,
+} from "../shared/domain";
 import { extractCvText } from "./pdf-text";
 
 const gitExec = promisify(execFile);
@@ -36,6 +39,13 @@ export function newDraft(): Draft {
 
 export function newScan(budget: Scan["budget"] = 25): Scan {
   return { phase: "idle", budget, attempted: 0, imported: 0, classified: 0, needsDetails: 0, errors: 0 };
+}
+
+function statusAfterReplyWindow(job: Job, now: number): ApplicationStatus | undefined {
+  if ((job.status === "applied" || job.status === "waiting-for-reply") && replyWindowExpired(job.appliedAt, now)) {
+    return "declined";
+  }
+  if (job.status === "applied") return "waiting-for-reply";
 }
 
 export class Store {
@@ -190,6 +200,20 @@ export class Store {
     await this.saveTracked(jobsPath, async () => {
       await this.db.adapter.write(data);
       this.db.data = data;
+    });
+  }
+
+  async reconcileApplicationStatuses(now: number) {
+    if (!this.jobs.some((job) => statusAfterReplyWindow(job, now))) return;
+    await this.exclusive(async () => {
+      const updates = this.jobs.flatMap((job) => {
+        const status = statusAfterReplyWindow(job, now);
+        return status ? [[job.id, { ...job, status }] as const] : [];
+      });
+      if (!updates.length) return;
+      const jobs = { ...this.db.data.jobs, ...Object.fromEntries(updates) };
+      await this.saveDatabase({ ...this.db.data, jobs });
+      await this.commitPending("Update sent application statuses", [jobsPath]);
     });
   }
 

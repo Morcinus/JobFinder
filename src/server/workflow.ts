@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
-  classificationSchema, cvVariantSchema, ranks, type Budget, type Dashboard, type Draft, type Job,
+  classificationSchema, cvVariantSchema, isApplicationStatus, ranks, replyWindowExpired,
+  type ApplicationStatus, type Budget, type Dashboard, type Draft, type Job,
 } from "../shared/domain";
 import { CodexUnavailable, type Agent } from "./codex";
 import type { Posting, Provider } from "./jobs-cz";
@@ -50,14 +51,28 @@ export class Workflow {
     private readonly now = () => new Date(),
   ) {}
 
+  reconcileApplicationStatuses() {
+    return this.store.reconcileApplicationStatuses(this.now().getTime());
+  }
+
   dashboard(): Dashboard {
     const settings = this.store.settings;
     const jobs = this.store.jobs;
+    const now = this.now();
     const clock = new Intl.DateTimeFormat("en-CA", { timeZone: settings.timezone, dateStyle: "short" });
-    const today = clock.format(this.now());
-    const isToday = (value?: string) => value !== undefined && clock.format(new Date(value)) === today;
+    const today = clock.format(now);
+    const isToday = (value?: string) => {
+      const timestamp = Date.parse(value ?? "");
+      return Number.isFinite(timestamp) && clock.format(timestamp) === today;
+    };
     const priority = (left: Job, right: Job) =>
       ranks.indexOf(left.rank ?? "E") - ranks.indexOf(right.rank ?? "E") || left.addedAt.localeCompare(right.addedAt);
+    const sentApplications: Dashboard["sentApplications"] = { active: [], "waiting-for-reply": [], declined: [] };
+    const sent = jobs.filter((job): job is Job & { status: ApplicationStatus } => isApplicationStatus(job.status))
+      .sort((left, right) => (right.appliedAt ?? "").localeCompare(left.appliedAt ?? ""));
+    for (const { status, id, position, company, url, appliedAt } of sent) {
+      sentApplications[status].push({ id, position, company, url, appliedAt, canWaitForReply: !replyWindowExpired(appliedAt, now.getTime()) });
+    }
     return {
       settings, total: jobs.length, swiped: jobs.filter((job) => job.swipedAt).length,
       today: { swiped: jobs.filter((job) => isToday(job.swipedAt)).length, applied: jobs.filter((job) => isToday(job.appliedAt)).length },
@@ -65,6 +80,7 @@ export class Workflow {
       review: jobs.filter((job) => job.status === "ready").sort(priority),
       applications: jobs.filter((job) => job.status === "to-apply").sort(priority)
         .map((job) => ({ job, draft: this.store.draft(job.id) })),
+      sentApplications,
       availableCvs: this.store.availableCvs,
       primaryCv: this.store.primaryCv,
       primaryCvWarning: this.store.primaryCvWarning,
@@ -173,8 +189,18 @@ export class Workflow {
   markApplied(id: string) {
     return this.store.updateJob(id, (job) => {
       if (job.status !== "to-apply") throw new JobConflict("This job is no longer waiting for an application.");
-      return { ...job, status: "applied", appliedAt: this.now().toISOString() };
+      return { ...job, status: "waiting-for-reply", appliedAt: this.now().toISOString() };
     }, { commit: "Record submitted application" });
+  }
+
+  setApplicationStatus(id: string, status: ApplicationStatus) {
+    return this.store.updateJob(id, (job) => {
+      if (!isApplicationStatus(job.status)) throw new JobConflict("Mark this application as applied before updating its status.");
+      if (status === "waiting-for-reply" && replyWindowExpired(job.appliedAt, this.now().getTime())) {
+        throw new JobConflict("The 14-day reply window has passed.");
+      }
+      return { ...job, status };
+    }, { commit: "Update application status" });
   }
 
   addDetails(id: string, description: string) {

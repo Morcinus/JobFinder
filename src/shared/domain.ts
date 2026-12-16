@@ -17,6 +17,21 @@ export const cvLabels: Record<CvVariant, string> = {
 };
 export const cvUploadLimit = 10 * 1024 * 1024;
 
+export const applicationStatuses = ["active", "waiting-for-reply", "declined"] as const;
+export const applicationStatusSchema = z.enum(applicationStatuses);
+export type ApplicationStatus = z.infer<typeof applicationStatusSchema>;
+export const applicationStatusLabels: Record<ApplicationStatus, string> = {
+  active: "Active", "waiting-for-reply": "Waiting for reply", declined: "Declined",
+};
+
+export function isApplicationStatus(status: Job["status"]): status is ApplicationStatus {
+  return applicationStatuses.some((value) => value === status);
+}
+
+export function replyWindowExpired(appliedAt: string | undefined, now: number) {
+  return appliedAt !== undefined && Date.parse(appliedAt) + 14 * 24 * 60 * 60 * 1000 <= now;
+}
+
 export const httpsUrl = z.url({ protocol: /^https$/ }).max(2048);
 const shortText = z.string().trim().max(250);
 export const classificationSchema = z.strictObject({
@@ -60,8 +75,10 @@ export type Job = Omit<Classification, "rank"> & {
   classifiedAt?: string;
   swipedAt?: string;
   appliedAt?: string;
-  status: "needs-details" | "unclassified" | "ready" | "not-interested" | "to-apply" | "applied";
+  status: "needs-details" | "unclassified" | "ready" | "not-interested" | "to-apply" | "applied" | ApplicationStatus;
 };
+
+export type SentApplication = Pick<Job, "id" | "position" | "company" | "url" | "appliedAt"> & { canWaitForReply: boolean };
 
 export interface Draft {
   status: "queued" | "working" | "ready" | "error";
@@ -105,6 +122,7 @@ export interface Dashboard {
   scan: Scan;
   review: Job[];
   applications: { job: Job; draft?: Draft }[];
+  sentApplications: Record<ApplicationStatus, SentApplication[]>;
   availableCvs: CvVariant[];
   primaryCv: CvVariant | null;
   primaryCvWarning?: string;

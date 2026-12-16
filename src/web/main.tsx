@@ -1,18 +1,20 @@
-import { BriefcaseBusiness, CalendarDays, CheckCheck, ChevronDown, CircleAlert, Compass, Layers3, LoaderCircle, ScanLine, Send, Settings2, Target } from "lucide-react";
+import { BriefcaseBusiness, CalendarDays, CheckCheck, ChevronDown, CircleAlert, ClipboardList, Clock3, Compass, Layers3, LoaderCircle, ScanLine, Send, Settings2, Target } from "lucide-react";
 import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { budgets, scanRunning, type Budget, type Dashboard, type Preferences } from "../shared/domain";
 import { api } from "./api";
+import { SentApplications } from "./applications";
 import { ApplicationCard, Empty, NeedsDetails, ReviewCard } from "./jobs";
 import { Settings } from "./settings";
 import { Button, Progress } from "./ui";
 import "./style.css";
 
-type View = "today" | "review" | "apply" | "settings";
+type View = "today" | "review" | "apply" | "applications" | "settings";
 const views = [
   { id: "today", title: "Today", icon: CalendarDays },
   { id: "review", title: "Job Tinder", icon: Layers3 },
   { id: "apply", title: "Job Applying", icon: Send },
+  { id: "applications", title: "Applications", icon: ClipboardList },
   { id: "settings", title: "Settings", icon: Settings2 },
 ] as const;
 
@@ -44,7 +46,7 @@ function App() {
     return () => clearInterval(interval);
   }, [fetchDashboard]);
   useEffect(() => {
-    if (view === "settings") return;
+    if (view === "settings" || view === "applications") return;
     void api<Preferences>("/preferences").then((value) => setProfile(value.profile)).catch(() => {});
   }, [view]);
 
@@ -85,9 +87,10 @@ function App() {
       <div className="shell header-inner">
         <button className="brand" onClick={() => setView("today")}><span className="brand-icon"><Compass size={23} strokeWidth={2} /></span>JobFinder<span className="brand-dot">.</span></button>
         <div className="header-controls">
-          <div className="header-counts" aria-label="All-time totals">
+          <div className="header-counts" aria-label="Job totals">
             <span title="Total downloaded postings"><Layers3 size={16} /><strong>{dashboard?.total ?? "–"}</strong> downloaded</span>
             <span title="Total swiped postings"><CheckCheck size={17} /><strong>{dashboard?.swiped ?? "–"}</strong> swiped</span>
+            <span title="Applications waiting for a reply"><Clock3 size={16} /><strong>{dashboard?.sentApplications["waiting-for-reply"].length ?? "–"}</strong> waiting for reply</span>
           </div>
           <div className="scan-control">
             <label className="budget-control" title="Classification attempts per scan">
@@ -124,6 +127,8 @@ function App() {
       {!dashboard ? <p className="info-line"><LoaderCircle size={17} className="spin" /> Loading JobFinder</p> : view === "settings"
         ? <Settings settings={dashboard.settings} availableCvs={dashboard.availableCvs} primaryCv={dashboard.primaryCv}
           primaryCvWarning={dashboard.primaryCvWarning} perform={perform} refresh={refresh} busy={busy} />
+        : view === "applications"
+        ? <SentApplications groups={dashboard.sentApplications} timezone={dashboard.settings.timezone} perform={perform} busy={busy} />
         : <div className="workspace">
           <div className="work-column">
             <div className="work-heading"><h2>{mode === "apply" ? "Job Applying" : mode === "done" ? "Daily summary" : "Job Tinder"}</h2>

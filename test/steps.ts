@@ -3,7 +3,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { After, AfterAll, Before, BeforeAll, Given, Then, When, World, setDefaultTimeout, setWorldConstructor } from "@cucumber/cucumber";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
-import { cvLabels, cvVariantSchema, type CvVariant } from "../src/shared/domain";
+import { applicationStatuses, applicationStatusLabels, cvLabels, cvVariantSchema, type CvVariant } from "../src/shared/domain";
 import { fixtureJob, Harness, testRepository } from "./harness";
 
 class JobWorld extends World {
@@ -293,4 +293,47 @@ Given("an existing application draft has no CV recommendation", async function (
 });
 Then("the existing cover letter should be preserved", async function (this: JobWorld) {
   assert.equal(await this.page.getByLabel("Cover letter draft").inputValue(), "Existing cover letter.");
+});
+
+Given("a backend application is ready to submit", async function (this: JobWorld) {
+  const job = fixtureJob("901", "Backend opening", true);
+  await this.harness.store.addJob({ ...job, status: "to-apply", swipedAt: this.harness.clock.toISOString() }, "A backend role.");
+});
+Given("sent applications include recent and overdue legacy records and an older active interview", async function (this: JobWorld) {
+  const now = this.harness.clock.getTime();
+  for (const [id, position, hours, status] of [
+    ["901", "Recent submission", 335, "applied"],
+    ["902", "Overdue submission", 400, "applied"],
+    ["903", "Ongoing interview", 500, "active"],
+  ] as const) {
+    const appliedAt = new Date(now - hours * 60 * 60 * 1000).toISOString();
+    await this.harness.store.addJob({ ...fixtureJob(id, position, true), status, appliedAt }, "");
+  }
+});
+When("I open the Applications tab", async function (this: JobWorld) {
+  await open(this);
+  await this.page.getByRole("button", { name: "Applications", exact: true }).click();
+});
+Then("the header should show {int} application(s) waiting for a reply", async function (this: JobWorld, count: number) {
+  await this.page.locator(".header-counts").getByText(`${count} waiting for reply`, { exact: true }).waitFor();
+});
+Then("{string} should be listed under {string}", async function (this: JobWorld, title: string, label: string) {
+  await this.page.getByRole("region", { name: label, exact: true }).getByRole("heading", { name: title, exact: true }).waitFor();
+});
+When("I move {string} from {string} to {string}", async function (this: JobWorld, title: string, from: string, to: string) {
+  const row = this.page.getByRole("region", { name: from, exact: true }).getByRole("listitem").filter({
+    has: this.page.getByRole("heading", { name: title, exact: true }),
+  });
+  await row.getByRole("combobox").selectOption({ label: to });
+});
+When("one hour passes", function (this: JobWorld) {
+  this.harness.clock = new Date(this.harness.clock.getTime() + 60 * 60 * 1000);
+});
+Then("{string} should be saved in Git as {string}", async function (this: JobWorld, title: string, label: string) {
+  const { jobs } = JSON.parse(await this.harness.repo.git("show", "HEAD:data/jobs.json")) as {
+    jobs: Record<string, { position: string; status: string }>;
+  };
+  const status = applicationStatuses.find((value) => applicationStatusLabels[value] === label);
+  assert.ok(status);
+  assert.equal(Object.values(jobs).find((job) => job.position === title)?.status, status);
 });
