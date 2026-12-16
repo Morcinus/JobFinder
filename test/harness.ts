@@ -20,9 +20,24 @@ export async function testRepository() {
   const root = await mkdtemp(join(scratch, "run-"));
   const git = (...args: string[]) => exec("git", args, { cwd: root }).then((result) => result.stdout.trim());
   for (const dir of ["data", "config", ".private"]) await mkdir(join(root, dir));
-  for (const file of [".gitignore", ".gitattributes", "data/jobs.json", "config/preferences.json", "config/cover-letter.md"]) {
+  for (const file of [".gitignore", ".gitattributes"]) {
     await copyFile(join(workspace, file), join(root, file));
   }
+  // The working checkout's tracked data and preferences are editable in the app.
+  await writeFile(join(root, "data/jobs.json"), JSON.stringify({
+    version: 1,
+    settings: {
+      searchUrl: "https://www.jobs.cz/prace/praha/?q%5B%5D=Backend+Developer&q%5B%5D=Software+Engineer",
+      classificationModel: null,
+      dailyApplications: 3,
+      dailySwipes: 25,
+      timezone: "Europe/Budapest",
+    },
+    jobs: {},
+  }, null, 2));
+  await writeFile(join(root, "config/preferences.json"), JSON.stringify({ markdown: "# Prefer backend engineering in Prague" }));
+  await writeFile(join(root, "config/cover-letter.md"),
+    "Dobrý den, {{company}}. Rád bych se ucházel o pozici {{position}}. {{tailor: Vysvětli zájem o nabídku.}}\n");
   await git("init", "--initial-branch=main");
   await git("config", "user.name", "JobFinder test");
   await git("config", "user.email", "test@jobfinder.invalid");

@@ -109,6 +109,9 @@ When("I change the card rank to B", async function (this: JobWorld) {
 When("I choose {string} on the card", async function (this: JobWorld, decision: string) {
   await this.page.getByRole("button", { name: decision, exact: true }).click();
 });
+When("I open Job Applying manually", async function (this: JobWorld) {
+  await this.page.getByRole("button", { name: "Job Applying", exact: true }).click();
+});
 Then("I should see the application draft for {string}", async function (this: JobWorld, title: string) {
   await this.page.locator(".application-card").getByRole("heading", { name: title, exact: true }).waitFor();
   await this.page.getByRole("button", { name: "Copy letter" }).waitFor();
@@ -130,6 +133,8 @@ When("I mark the application as applied", async function (this: JobWorld) {
 });
 When("I drag the card {word}", async function (this: JobWorld, direction: string) {
   assert.ok(direction === "left" || direction === "right");
+  await this.page.getByRole("button", { name: "To apply", exact: true })
+    .and(this.page.locator("button:enabled")).waitFor();
   const handle = this.page.locator(".drag-handle");
   const box = await handle.boundingBox();
   assert.ok(box);

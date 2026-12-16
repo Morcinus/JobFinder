@@ -65,14 +65,15 @@ function App() {
   const scan = dashboard?.scan;
   const settings = dashboard?.settings;
   const today = dashboard?.today;
-  const applyRemaining = !!(today && settings && today.applied < settings.dailyApplications);
+  const applicationsRemaining = today && settings ? settings.dailyApplications - today.applied : 0;
+  const applyRemaining = applicationsRemaining > 0;
   const swipeRemaining = !!(today && settings && today.swiped < settings.dailySwipes);
   const applications = dashboard?.applications ?? [];
   const readyApplication = applications.find(({ draft }) => draft?.status === "ready" || draft?.status === "error");
   const application = readyApplication ?? applications[0];
   const review = dashboard?.review[0];
   const mode = view !== "today" ? view
-    : applyRemaining && (readyApplication || (application && !review)) ? "apply"
+    : applyRemaining && applications.length >= applicationsRemaining ? "apply"
     : swipeRemaining || applyRemaining ? "review" : "done";
   const date = new Intl.DateTimeFormat("en", {
     weekday: "long", month: "long", day: "numeric", timeZone: settings?.timezone,

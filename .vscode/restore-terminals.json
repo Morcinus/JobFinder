@@ -1,6 +1,6 @@
 {
   "runOnStartup": true,
-  "keepExistingTerminalsOpen": true,
+  "keepExistingTerminalsOpen": false,
   "terminals": [
     {
       "cwd": "${workspaceFolder}",
