@@ -460,7 +460,7 @@
       "url": "https://www.jobs.cz/rpd/2001556083/",
       "applicationUrl": "https://www.jobs.cz/jof/2001556083/?searchId=&reportId=JOF&rps=0&ep=",
       "addedAt": "2026-12-16T14:07:01.809Z",
-      "status": "ready",
+      "status": "to-apply",
       "rank": "C",
       "notes": "",
       "seniority": "Junior to mid-level; suitable for graduates with practical experience",
@@ -488,7 +488,8 @@
         "FileMaker and UX are prominent; .NET, TypeScript, Node.js, React and Next.js are not mentioned.",
         "Salary is not disclosed, so fit with the 70,000–80,000+ Kč target is unknown."
       ],
-      "classifiedAt": "2026-12-16T14:07:08.688Z"
+      "classifiedAt": "2026-12-16T14:07:08.688Z",
+      "swipedAt": "2026-12-16T14:54:19.929Z"
     },
     "2001565257": {
       "id": "2001565257",
