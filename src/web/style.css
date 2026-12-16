@@ -156,6 +156,16 @@ details[open] > summary svg { transform: rotate(180deg); }
 .copy-field div { display: grid; gap: .18rem; overflow-wrap: anywhere; min-width: 0; }
 .copy-field strong { font-size: .82rem; }
 .copy-field span { color: var(--muted); font-size: .88rem; white-space: pre-wrap; }
+.cv-slot { display: grid; align-content: start; gap: .45rem; padding: .8rem; border: 1px solid var(--line); border-radius: .6rem; background: #f8faf6; }
+.cv-slot h3, .cv-slot h4 { font-size: .9rem; font-weight: 680; }
+.cv-state { display: flex; align-items: flex-start; gap: .35rem; font-size: .82rem; }
+.cv-state svg { flex: 0 0 auto; margin-top: .13rem; }
+.cv-warning { color: #783e29; }
+.cv-available { color: var(--green); }
+.cv-actions { flex-wrap: wrap; }
+.cv-upload { cursor: pointer; }
+.cv-upload:focus-within { outline: 2px solid #53825e; outline-offset: 3px; }
+.cv-recommendation { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .5rem; }
 .details-queue { padding: 1rem; }
 .details-queue h3 { font-size: 1rem; font-weight: 700; }
 .details-queue h3 span { color: var(--muted); font-size: .84rem; margin-left: .2rem; }

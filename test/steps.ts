@@ -3,12 +3,14 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { After, AfterAll, Before, BeforeAll, Given, Then, When, World, setDefaultTimeout, setWorldConstructor } from "@cucumber/cucumber";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
+import { cvLabels, cvVariantSchema, type CvVariant } from "../src/shared/domain";
 import { fixtureJob, Harness, testRepository } from "./harness";
 
 class JobWorld extends World {
   harness!: Harness;
   context!: BrowserContext;
   page!: Page;
+  pdfs = new Map<CvVariant, Buffer>();
 }
 
 setDefaultTimeout(25_000);
@@ -110,6 +112,7 @@ When("I choose {string} on the card", async function (this: JobWorld, decision: 
   await this.page.getByRole("button", { name: decision, exact: true }).click();
 });
 When("I open Job Applying manually", async function (this: JobWorld) {
+  await open(this);
   await this.page.getByRole("button", { name: "Job Applying", exact: true }).click();
 });
 Then("I should see the application draft for {string}", async function (this: JobWorld, title: string) {
@@ -220,4 +223,74 @@ When("I clear the staged preferences and retry the commit", async function (this
 });
 Then("Git should contain the preferences edit", async function (this: JobWorld) {
   assert.match(await this.harness.repo.git("show", "HEAD:config/preferences.json"), /Prefer backend and TypeScript/);
+});
+
+When("I upload the {string} CV with the text {string}", async function (this: JobWorld, slot: string, text: string) {
+  const variant = cvVariantSchema.parse(slot);
+  const document = await this.context.newPage();
+  let pdf: Buffer;
+  try {
+    await document.setContent("<h1></h1>");
+    await document.locator("h1").evaluate((heading, value) => { heading.textContent = value; }, text);
+    pdf = await document.pdf({ format: "A4" });
+  } finally { await document.close(); }
+  this.pdfs.set(variant, pdf);
+  await open(this);
+  await this.page.getByRole("button", { name: "Settings", exact: true }).click();
+  const response = this.page.waitForResponse((response) =>
+    response.url().endsWith(`/api/cvs/${variant}`) && response.request().method() === "PUT");
+  await this.page.getByLabel(`Upload ${cvLabels[variant]} CV`).setInputFiles({
+    name: `test-${variant}.pdf`, mimeType: "application/pdf", buffer: pdf,
+  });
+  assert.equal((await response).status(), 200);
+  await this.page.getByRole("group", { name: cvLabels[variant] }).getByText("PDF uploaded", { exact: true }).waitFor();
+});
+When("I set {string} as my primary CV", async function (this: JobWorld, slot: string) {
+  const response = this.page.waitForResponse((response) =>
+    response.url().endsWith("/api/settings/primary-cv") && response.request().method() === "PUT");
+  await this.page.getByLabel("Primary CV", { exact: true }).selectOption(slot);
+  assert.equal((await response).status(), 200);
+});
+When("I return to Today", async function (this: JobWorld) {
+  await this.page.getByRole("button", { name: "Today", exact: true }).click();
+});
+When("I restart JobFinder", async function (this: JobWorld) {
+  await this.harness.close();
+  await this.harness.open();
+  await open(this);
+});
+Then("the recommended CV should be {string} and downloadable", async function (this: JobWorld, slot: string) {
+  const variant = cvVariantSchema.parse(slot);
+  const panel = this.page.getByRole("region", { name: "Recommended CV" });
+  await panel.getByText(cvLabels[variant], { exact: true }).waitFor();
+  const downloading = this.page.waitForEvent("download");
+  await panel.getByRole("link", { name: "Download CV", exact: true }).click();
+  const download = await downloading;
+  assert.equal(download.suggestedFilename(), `CV-${variant}.pdf`);
+  assert.deepEqual(await readFile(await download.path()), this.pdfs.get(variant));
+  assert.doesNotMatch(await this.harness.repo.git("ls-files"), /\.pdf|\.private\//);
+});
+Then("the recommended CV should be {string} and missing", async function (this: JobWorld, slot: string) {
+  const panel = this.page.getByRole("region", { name: "Recommended CV" });
+  await panel.getByText(cvLabels[cvVariantSchema.parse(slot)], { exact: true }).waitFor();
+  await panel.getByText("No PDF uploaded for this version.", { exact: false }).waitFor();
+  assert.equal(await panel.getByRole("link", { name: "Download CV" }).count(), 0);
+});
+Then("Codex should receive {string} for ranking and the cover letter", function (this: JobWorld, experience: string) {
+  for (const task of ["classification", "letter"]) {
+    const prompts = this.harness.cvContexts.filter((entry) => entry.task === task);
+    assert.ok(prompts.length);
+    for (const { text } of prompts) {
+      assert.ok(text.includes(experience));
+      assert.doesNotMatch(text, /Original profile|Backend application PDF/);
+    }
+  }
+});
+Given("an existing application draft has no CV recommendation", async function (this: JobWorld) {
+  const job = fixtureJob("901", "Existing backend job", true);
+  await this.harness.store.addJob({ ...job, status: "to-apply" }, "Maintain APIs and background services.");
+  await this.harness.store.updateDraft(job.id, (draft) => ({ ...draft, status: "ready", coverLetter: "Existing cover letter." }));
+});
+Then("the existing cover letter should be preserved", async function (this: JobWorld) {
+  assert.equal(await this.page.getByLabel("Cover letter draft").inputValue(), "Existing cover letter.");
 });

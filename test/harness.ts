@@ -76,6 +76,7 @@ export function fixtureJob(id: string, position: string, ready = false): Job {
 export class Harness {
   readonly events: string[] = [];
   readonly detailsFetched: string[] = [];
+  readonly cvContexts: { task: "classification" | "letter" | "questions"; text: string }[] = [];
   nextRequest?: string;
   limitPageTwo = false;
   gate?: Promise<void>;
@@ -111,20 +112,28 @@ export class Harness {
     generate: async <S extends z.ZodType>(schema: S, prompt: string): Promise<z.output<S>> => {
       const content = JSON.parse(prompt.split("\n").at(-1)!) as {
         posting: { position: string }; slots?: { kind: string }[]; questions?: string;
+        primaryCvText?: string; candidate?: { primaryCvText: string };
       };
+      const cvVariant = content.posting.position.includes("Full Stack") ? "full-stack-en" : "backend-en";
       if ((schema as z.ZodType) === classificationSchema) {
         this.events.push(`classify:${content.posting.position}`);
+        this.cvContexts.push({ task: "classification", text: content.primaryCvText ?? "" });
         const rank = content.posting.position === "Backend Developer" ? "S"
           : content.posting.position === "Full Stack Developer" ? "B"
           : content.posting.position === "Support Developer" ? "E" : "D";
         return schema.parse(classification(content.posting.position, rank));
       }
-      if (content.slots) return schema.parse({
-        values: content.slots.map((slot, index) => ({
-          slot: index, choice: 0, text: slot.kind === "tailor" ? "Zaujala mě práce na backendu." : "",
-        })),
-        missing: [],
-      });
+      if (content.slots) {
+        this.cvContexts.push({ task: "letter", text: content.candidate?.primaryCvText ?? "" });
+        return schema.parse({
+          values: content.slots.map((slot, index) => ({
+            slot: index, choice: 0, text: slot.kind === "tailor" ? "Zaujala mě práce na backendu." : "",
+          })),
+          missing: [], cvVariant,
+        });
+      }
+      if (content.questions === undefined) return schema.parse({ cvVariant });
+      this.cvContexts.push({ task: "questions", text: content.candidate?.primaryCvText ?? "" });
       return schema.parse({ answers: [{ question: content.questions, answer: "I can discuss a start date." }], missing: [] });
     },
     close: async () => {},

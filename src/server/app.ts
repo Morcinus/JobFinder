@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import Fastify from "fastify";
 import fastifyStatic from "@fastify/static";
 import { z } from "zod";
-import { budgets, jobEditSchema, profileSchema, settingsSchema, type Budget } from "../shared/domain";
+import { budgets, cvUploadLimit, cvVariantSchema, jobEditSchema, profileSchema, settingsSchema, type Budget } from "../shared/domain";
 import { CodexUnavailable } from "./codex";
 import { cleanSearchUrl } from "./jobs-cz";
 import { JobConflict } from "./store";
@@ -14,6 +14,7 @@ const loopback = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i;
 
 export async function makeApp(workflow: Workflow, webRoot = resolve("dist/web")) {
   const app = Fastify({ logger: false, bodyLimit: 160_000 });
+  app.addContentTypeParser("application/pdf", { parseAs: "buffer", bodyLimit: cvUploadLimit }, (_, body, done) => done(null, body));
   app.addHook("onRequest", async (request, reply) => {
     const origin = request.headers.origin;
     if (!loopback.test(request.headers.host ?? "") || request.headers["sec-fetch-site"] === "cross-site"
@@ -37,6 +38,27 @@ export async function makeApp(workflow: Workflow, webRoot = resolve("dist/web"))
 
   const id = (request: { params: unknown }) => z.object({ id: z.string().regex(/^\d+$/) }).parse(request.params).id;
   app.get("/api/dashboard", () => workflow.dashboard());
+  const cvSlot = z.object({ variant: cvVariantSchema });
+  app.put("/api/cvs/:variant", { bodyLimit: cvUploadLimit }, async (request) => {
+    const { variant } = cvSlot.parse(request.params);
+    const pdf = request.body;
+    if (!Buffer.isBuffer(pdf) || !/^%PDF-[12]\.\d$/.test(pdf.subarray(0, 8).toString("ascii"))
+        || !pdf.subarray(-1024).includes("%%EOF")) {
+      throw new JobConflict("Choose a valid PDF file.", 400);
+    }
+    await workflow.store.saveCv(variant, pdf);
+    return workflow.dashboard();
+  });
+  app.get("/api/cvs/:variant", async (request, reply) => {
+    const { variant } = cvSlot.parse(request.params);
+    const pdf = await workflow.store.readCv(variant);
+    return reply.type("application/pdf").header("Content-Disposition", `attachment; filename="CV-${variant}.pdf"`).send(pdf);
+  });
+  app.put("/api/settings/primary-cv", async (request) => {
+    const { variant } = z.object({ variant: cvVariantSchema.nullable() }).parse(request.body);
+    await workflow.store.setPrimaryCv(variant);
+    return workflow.dashboard();
+  });
   app.get("/api/models", () => workflow.agent.models());
   app.post("/api/scans", async (request, reply) => {
     const { budget } = z.object({ budget: z.number().refine((value) => budgets.includes(value as Budget)) }).parse(request.body);
@@ -92,8 +114,11 @@ export async function makeApp(workflow: Workflow, webRoot = resolve("dist/web"))
     return workflow.dashboard();
   });
   app.post("/api/jobs/:id/draft", async (request, reply) => {
-    const { questions } = z.object({ questions: z.string().trim().min(1).max(12_000).optional() }).parse(request.body);
-    await workflow.queueDraft(id(request), questions);
+    const options = z.object({
+      questions: z.string().trim().min(1).max(12_000).optional(),
+      cvOnly: z.boolean().optional(),
+    }).parse(request.body);
+    await workflow.queueDraft(id(request), options);
     return reply.code(202).send(workflow.dashboard());
   });
   app.post("/api/git/retry", async () => {

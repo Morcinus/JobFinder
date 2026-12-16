@@ -122,14 +122,16 @@ function App() {
         <Button variant="outline" size="small" disabled={busy} onClick={() => void perform("/git/retry", "POST")}>Retry commit</Button>
       </div>}
       {!dashboard ? <p className="info-line"><LoaderCircle size={17} className="spin" /> Loading JobFinder</p> : view === "settings"
-        ? <Settings settings={dashboard.settings} perform={perform} refresh={refresh} busy={busy} />
+        ? <Settings settings={dashboard.settings} availableCvs={dashboard.availableCvs} primaryCv={dashboard.primaryCv}
+          primaryCvWarning={dashboard.primaryCvWarning} perform={perform} refresh={refresh} busy={busy} />
         : <div className="workspace">
           <div className="work-column">
             <div className="work-heading"><h2>{mode === "apply" ? "Job Applying" : mode === "done" ? "Daily summary" : "Job Tinder"}</h2>
               <span className="pill">{mode === "apply" ? `${applications.length} in queue` : mode === "done" ? "Goals complete" : `${dashboard.review.length} ready to review`}</span>
             </div>
             {mode === "apply" ? application
-              ? <ApplicationCard key={application.job.id} {...application} profile={profile} busy={busy} perform={perform} />
+              ? <ApplicationCard key={application.job.id} {...application} profile={profile}
+                availableCvs={dashboard.availableCvs} busy={busy} perform={perform} />
               : <Empty kind="apply" title="No applications queued" text="Swipe right on a job to add it to your application queue."
                 action={<Button variant="outline" onClick={() => setView("review")}>Open Job Tinder</Button>} />
               : mode === "done" ? <Empty kind="done" title="Daily goals complete" text="You’ve met today’s application and swipe goals."

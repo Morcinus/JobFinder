@@ -1,7 +1,8 @@
-import { ArrowUpRight, Check, ChevronDown, Clipboard, CornerDownRight, FileText, GripHorizontal, MapPin, Pencil, Send, Sparkles, X } from "lucide-react";
-import { useRef, useState, type FormEvent, type PointerEvent } from "react";
-import { rankLabels, ranks, type Draft, type Job, type Profile } from "../shared/domain";
+import { ArrowUpRight, Check, ChevronDown, CircleAlert, Clipboard, CornerDownRight, FileText, GripHorizontal, MapPin, Pencil, Send, Sparkles, X } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from "react";
+import { cvLabels, rankLabels, ranks, type CvVariant, type Draft, type Job, type Profile } from "../shared/domain";
 import type { Perform } from "./api";
+import { CvDownload } from "./cvs";
 import { Button } from "./ui";
 
 export function Empty({ title, text, action, kind = "review" }: {
@@ -130,22 +131,43 @@ function Copy({ value, label = "Copy" }: { value: string; label?: string }) {
   return <Button variant="outline" size="small" disabled={!value} onClick={() => void copy()}><Clipboard size={14} />{state}</Button>;
 }
 
-export function ApplicationCard({ job, draft, profile, perform, busy }: {
-  job: Job; draft?: Draft; profile?: Profile; perform: Perform; busy: boolean;
+export function ApplicationCard({ job, draft, profile, availableCvs, perform, busy }: {
+  job: Job; draft?: Draft; profile?: Profile; availableCvs: CvVariant[]; perform: Perform; busy: boolean;
 }) {
   const [letter, setLetter] = useState<string>();
   const [questions, setQuestions] = useState<string>();
   const cover = letter ?? draft?.coverLetter ?? "";
   const screening = questions ?? draft?.questions ?? "";
   const drafting = draft?.status === "queued" || draft?.status === "working";
+  const cvVariant = draft?.cvVariant;
   const path = `/jobs/${job.id}/draft`;
+  const requestedCv = useRef(false);
+  useEffect(() => {
+    if (draft?.status === "ready" && !cvVariant && !busy && !requestedCv.current) {
+      // Drafts saved before CV support get a recommendation when they are first opened.
+      requestedCv.current = true;
+      void perform(path, "POST", { cvOnly: true });
+    }
+  }, [busy, cvVariant, draft?.status, path, perform]);
   return <article className="card job-card application-card">
     <JobHeading job={job} />
     <div className="button-row"><Link href={job.applicationUrl ?? job.url}>Open application</Link></div>
-    {drafting && <p className="info-line" role="status"><Sparkles size={16} /> Codex is preparing your draft.</p>}
+    {drafting && <p className="info-line" role="status"><Sparkles size={16} /> {draft.cvOnly ? "Codex is choosing a CV." : "Codex is preparing your draft."}</p>}
     {draft?.status === "error" && <div className="notice" role="alert">
-      <span>{draft.error}</span><Button variant="outline" size="small" disabled={busy} onClick={() => void perform(path, "POST")}>Retry draft</Button>
+      <span>{draft.error}</span><Button variant="outline" size="small" disabled={busy} onClick={() => void perform(path, "POST")}>
+        {draft.cvOnly ? "Retry CV recommendation" : "Retry draft"}
+      </Button>
     </div>}
+    <section className="application-section" aria-label="Recommended CV">
+      <h3>Recommended CV</h3>
+      {cvVariant ? <div className="cv-slot cv-recommendation">
+        <h4>{cvLabels[cvVariant]}</h4>
+        {availableCvs.includes(cvVariant) ? <CvDownload variant={cvVariant} />
+          : <p className="cv-state cv-warning"><CircleAlert size={15} /> No PDF uploaded for this version. Upload it in Settings.</p>}
+      </div> : draft?.status === "ready"
+        ? <Button variant="outline" size="small" disabled={busy} onClick={() => void perform(path, "POST", { cvOnly: true })}>Recommend CV</Button>
+        : <p className="muted">{drafting ? "Waiting for Codex to select a version." : "No CV recommendation yet."}</p>}
+    </section>
     <section className="application-section">
       <div className="section-title"><h3>Cover letter</h3><Copy value={cover} label="Copy letter" /></div>
       <textarea aria-label="Cover letter draft" value={cover} onChange={(event) => setLetter(event.target.value)} rows={10} placeholder="Your draft will appear here." />

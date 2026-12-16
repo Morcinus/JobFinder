@@ -1,7 +1,8 @@
 import { ArrowUpRight, CircleCheck, FolderGit2, Sparkles } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
-import type { Model, Preferences, Settings as Values } from "../shared/domain";
+import type { Dashboard, Model, Preferences, Settings as Values } from "../shared/domain";
 import { api, type Perform, type Refresh } from "./api";
+import { CvSettings } from "./cvs";
 import { Button } from "./ui";
 
 const profileFields = ["Full name", "Email", "Phone", "Portfolio", "LinkedIn", "Location"];
@@ -21,7 +22,10 @@ function SearchPreview({ value }: { value: string }) {
   } catch { return null; }
 }
 
-export function Settings({ settings, perform, refresh, busy }: { settings: Values; perform: Perform; refresh: Refresh; busy: boolean }) {
+export function Settings({ settings, availableCvs, primaryCv, primaryCvWarning, perform, refresh, busy }: {
+  settings: Values; availableCvs: Dashboard["availableCvs"]; primaryCv: Dashboard["primaryCv"]; primaryCvWarning?: string;
+  perform: Perform; refresh: Refresh; busy: boolean;
+}) {
   const [values, setValues] = useState(settings);
   const [models, setModels] = useState<Model[]>();
   const [modelError, setModelError] = useState("");
@@ -87,6 +91,8 @@ export function Settings({ settings, perform, refresh, busy }: { settings: Value
         <Button size="small" variant="outline" onClick={loadModels}>Reload models</Button></div>}
       <div className="button-row"><Button type="submit" disabled={busy}>Save settings</Button></div>
     </form>
+
+    <CvSettings {...{ availableCvs, primaryCv, primaryCvWarning, perform, refresh, busy }} />
 
     {preferences && <>
       <form className="card settings-card" onSubmit={(event) => void savePreferences(event, { markdown: preferences.markdown }, "Preferences saved.")}>

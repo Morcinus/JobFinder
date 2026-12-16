@@ -8,6 +8,15 @@ export const rankLabels = {
 export const budgets = [25, 50, 75, 100] as const;
 export type Budget = (typeof budgets)[number];
 
+export const cvVariants = ["full-stack-en", "full-stack-cs", "backend-en", "backend-cs"] as const;
+export const cvVariantSchema = z.enum(cvVariants);
+export type CvVariant = z.infer<typeof cvVariantSchema>;
+export const cvLabels: Record<CvVariant, string> = {
+  "full-stack-en": "Full-Stack · English", "full-stack-cs": "Full-Stack · Czech",
+  "backend-en": "Backend · English", "backend-cs": "Backend · Czech",
+};
+export const cvUploadLimit = 10 * 1024 * 1024;
+
 export const httpsUrl = z.url({ protocol: /^https$/ }).max(2048);
 const shortText = z.string().trim().max(250);
 export const classificationSchema = z.strictObject({
@@ -60,6 +69,8 @@ export interface Draft {
   questions: string;
   answers: { question: string; answer: string }[];
   missing: string[];
+  cvVariant?: CvVariant;
+  cvOnly?: boolean;
   error?: string;
 }
 
@@ -94,6 +105,9 @@ export interface Dashboard {
   scan: Scan;
   review: Job[];
   applications: { job: Job; draft?: Draft }[];
+  availableCvs: CvVariant[];
+  primaryCv: CvVariant | null;
+  primaryCvWarning?: string;
   needsDetails: Job[];
   git: { pending: boolean; error?: string };
 }

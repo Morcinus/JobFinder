@@ -1,10 +1,13 @@
 import { execFile } from "node:child_process";
-import { mkdir, readFile } from "node:fs/promises";
+import { createHash, randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
+import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { Low } from "lowdb";
 import { JSONFile, TextFile } from "lowdb/node";
-import { profileSchema, scanRunning, type Draft, type Job, type Profile, type Scan, type Settings } from "../shared/domain";
+import { cvVariants, profileSchema, scanRunning, type CvVariant, type Draft, type Job, type Profile, type Scan, type Settings } from "../shared/domain";
+import { extractCvText } from "./pdf-text";
 
 const gitExec = promisify(execFile);
 const jobsPath = "data/jobs.json";
@@ -24,6 +27,7 @@ interface PrivateData {
   scan: Scan;
   pending: TrackedFile[];
   gitError?: string;
+  primaryCv?: CvVariant | null;
 }
 
 export function newDraft(): Draft {
@@ -36,6 +40,8 @@ export function newScan(budget: Scan["budget"] = 25): Scan {
 
 export class Store {
   private queue: Promise<unknown> = Promise.resolve();
+  private cvTextCache?: { digest: string; result: ReturnType<typeof extractCvText> };
+  private cvWarning?: string;
 
   private constructor(
     readonly root: string,
@@ -66,6 +72,7 @@ export class Store {
       }
       await store.savePrivate(state);
     }
+    if (store.primaryCv) await store.primaryCvText();
     return store;
   }
 
@@ -76,6 +83,69 @@ export class Store {
   job(id: string) { return Object.hasOwn(this.db.data.jobs, id) ? this.db.data.jobs[id] : undefined; }
   description(id: string) { return this.local.data.descriptions[id] ?? ""; }
   draft(id: string) { return this.local.data.drafts[id]; }
+  get availableCvs() { return cvVariants.filter((variant) => existsSync(this.cvPath(variant))); }
+  get primaryCv() { return this.local.data.primaryCv ?? null; }
+  get primaryCvWarning() { return this.cvWarning; }
+
+  private cvPath(variant: CvVariant) {
+    return join(this.root, ".private/cvs", `${variant}.pdf`);
+  }
+
+  async readCv(variant: CvVariant) {
+    try { return await readFile(this.cvPath(variant)); }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") throw new JobConflict("This CV version has not been uploaded.", 404);
+      throw error;
+    }
+  }
+
+  saveCv(variant: CvVariant, pdf: Buffer) {
+    return this.exclusive(async () => {
+      await mkdir(join(this.root, ".private/cvs"), { recursive: true, mode: 0o700 });
+      const path = this.cvPath(variant);
+      const temporaryPath = `${path}.${randomUUID()}.tmp`;
+      try {
+        await writeFile(temporaryPath, pdf, { mode: 0o600, flag: "wx" });
+        await rename(temporaryPath, path);
+      } finally {
+        await unlink(temporaryPath).catch((error: NodeJS.ErrnoException) => {
+          if (error.code !== "ENOENT") throw error;
+        });
+      }
+      if (variant === this.primaryCv) await this.primaryCvText();
+    });
+  }
+
+  setPrimaryCv(variant: CvVariant | null) {
+    return this.exclusive(async () => {
+      if (variant && !existsSync(this.cvPath(variant))) throw new JobConflict("Upload this CV version before setting it as primary.");
+      await this.savePrivate({ ...this.local.data, primaryCv: variant });
+      await this.primaryCvText();
+    });
+  }
+
+  async primaryCvText() {
+    const variant = this.primaryCv;
+    if (!variant) {
+      this.cvWarning = undefined;
+      this.cvTextCache = undefined;
+      return "";
+    }
+    try {
+      const pdf = await this.readCv(variant);
+      const digest = createHash("sha256").update(pdf).digest("hex");
+      if (this.cvTextCache?.digest !== digest) this.cvTextCache = { digest, result: extractCvText(pdf) };
+      const cached = this.cvTextCache;
+      const result = await cached.result;
+      if (this.primaryCv === variant && this.cvTextCache === cached) this.cvWarning = result.warning;
+      return result.text;
+    } catch (error) {
+      if (this.primaryCv === variant) this.cvWarning = error instanceof JobConflict
+        ? "The primary CV PDF is missing. Upload it again or choose another version."
+        : "Could not read the primary CV PDF.";
+      return "";
+    }
+  }
 
   async profile(): Promise<Profile> {
     try {

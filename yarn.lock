@@ -2634,6 +2634,7 @@ __metadata:
     tailwindcss: "npm:^4.1.16"
     tsx: "npm:^4.20.6"
     typescript: "npm:~5.9.3"
+    unpdf: "npm:3.1.0"
     vite: "npm:^7.2.2"
     zod: "npm:^4.1.12"
   languageName: unknown
@@ -3932,6 +3933,21 @@ __metadata:
   version: 0.4.1
   resolution: "unicorn-magic@npm:0.4.1"
   checksum: 10c0/cfca4505b083518e95280aac12bf623767467b2762e0b14886c5bed513d10c50816dd0c1ae43bd6aae4bc41835ffb657690c50a97b99d847d20c85599f8921be
+  languageName: node
+  linkType: hard
+
+"unpdf@npm:3.1.0":
+  version: 3.1.0
+  resolution: "unpdf@npm:3.1.0"
+  peerDependencies:
+    "@napi-rs/canvas": ^0.1.69 || ^1.0.0
+    pdfjs-dist: "*"
+  peerDependenciesMeta:
+    "@napi-rs/canvas":
+      optional: true
+    pdfjs-dist:
+      optional: true
+  checksum: 10c0/89b19d2080a32e3c462501731385136d7d8922479489f879b1bba50e40d8506bd7315eba5d9e41e192155f686905b88e636e12f21f0c836a7215008bc82f97b9
   languageName: node
   linkType: hard
 
