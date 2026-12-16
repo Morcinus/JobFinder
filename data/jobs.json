@@ -633,7 +633,7 @@
       "url": "https://www.jobs.cz/rpd/2001581532/",
       "applicationUrl": "https://beta.jobs.cz/odpovedni-formular/7e3ff284-e670-432c-8d2b-51e74ed0a1b5/?rps=2233",
       "addedAt": "2026-12-16T14:07:54.543Z",
-      "status": "ready",
+      "status": "to-apply",
       "rank": "C",
       "notes": "",
       "seniority": "Senior",
@@ -662,7 +662,8 @@
         "Usually four office days per week, or three by agreement.",
         "Salary is not disclosed."
       ],
-      "classifiedAt": "2026-12-16T14:08:00.427Z"
+      "classifiedAt": "2026-12-16T14:08:00.427Z",
+      "swipedAt": "2026-12-16T14:55:20.534Z"
     },
     "2001586740": {
       "id": "2001586740",
