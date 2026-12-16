@@ -376,7 +376,7 @@
       "url": "https://www.jobs.cz/rpd/2001549447/",
       "applicationUrl": "https://www.jobs.cz/jof/2001549447/?searchId=&reportId=JOF&rps=0&ep=",
       "addedAt": "2026-12-16T14:08:00.892Z",
-      "status": "ready",
+      "status": "to-apply",
       "rank": "B",
       "notes": "",
       "seniority": "Mid-level (minimum 2 years of commercial Node.js experience)",
@@ -413,7 +413,8 @@
         "Remote or hybrid work arrangements are not specified.",
         "Requires experience with RabbitMQ or Kafka and several backend infrastructure tools."
       ],
-      "classifiedAt": "2026-12-16T14:08:08.147Z"
+      "classifiedAt": "2026-12-16T14:08:08.147Z",
+      "swipedAt": "2026-12-16T14:20:22.124Z"
     },
     "2001551124": {
       "id": "2001551124",
