@@ -193,7 +193,7 @@
       "url": "https://www.jobs.cz/rpd/2001484022/",
       "applicationUrl": "https://www.jobs.cz/jof/2001484022/?searchId=&reportId=JOF&rps=0&ep=",
       "addedAt": "2026-12-16T14:07:15.020Z",
-      "status": "ready",
+      "status": "to-apply",
       "rank": "B",
       "notes": "",
       "seniority": "Senior (5+ years)",
@@ -227,7 +227,8 @@
         "100% onsite; remote and hybrid work are not available.",
         "Salary amount is not disclosed, so alignment with the target cannot be assessed."
       ],
-      "classifiedAt": "2026-12-16T14:07:24.494Z"
+      "classifiedAt": "2026-12-16T14:07:24.494Z",
+      "swipedAt": "2026-12-16T14:08:41.457Z"
     },
     "2001500915": {
       "id": "2001500915",
