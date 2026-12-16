@@ -257,7 +257,7 @@
       "url": "https://www.jobs.cz/rpd/2001519472/",
       "applicationUrl": "https://beta.jobs.cz/odpovedni-formular/ce2aa3bc-8a1e-4b9f-883e-678190bf804a/?rps=2233",
       "addedAt": "2026-12-16T14:07:41.149Z",
-      "status": "ready",
+      "status": "not-interested",
       "rank": "D",
       "notes": "",
       "seniority": "Entry-level to experienced",
@@ -286,7 +286,8 @@
         "Python and C++ are preferred; the target .NET, TypeScript and Node.js stack is not mentioned.",
         "Salary is not specified, so alignment with the salary target is unknown."
       ],
-      "classifiedAt": "2026-12-16T14:07:47.279Z"
+      "classifiedAt": "2026-12-16T14:07:47.279Z",
+      "swipedAt": "2026-12-16T15:03:49.828Z"
     },
     "2001543493": {
       "id": "2001543493",
